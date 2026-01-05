@@ -1,0 +1,23 @@
+# env
+.env
+.env.*
+
+# python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# node
+node_modules/
+
+# ML / OCR models (DO NOT PUSH)
+*.pt
+*.pth
+*.onnx
+*.weights
+models/
+weights/
+
+# cache
+.cache/
