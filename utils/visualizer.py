@@ -14,6 +14,6 @@ class Visualizer:
             ax.text(x0, y1 + 5, f"{int(lbl)} ({sc:.2f})",
                     color="r", bbox=dict(facecolor="r", alpha=0.3))
         plt.axis("off")
-        save_path = save_dir / f"{img_path.stem}_output{img_path.suffix}"
+        save_path = save_dir / f"{img_path.stem}_bbox.png"
         plt.savefig(save_path, bbox_inches="tight")
         plt.close()
