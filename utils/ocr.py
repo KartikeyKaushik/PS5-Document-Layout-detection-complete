@@ -7,15 +7,15 @@ import datauri
 from mistralai import Mistral
 
 
-load_dotenv()
+# load_dotenv()
 
 
 class OCR:
-    def __init__(self, model: str = "mistral-ocr-latest") -> None:
+    def __init__(self,api_key:str, model: str = "mistral-ocr-latest") -> None:
         self.model = model
-        self.api_key = os.getenv("MISTRAL_API_KEY")
+        self.api_key = api_key
         if not self.api_key:
-            raise RuntimeError("MISTRAL_API_KEY not found in environment or .env file.")
+            raise RuntimeError("Mistral API key is required for OCR operations.")
         self.client = Mistral(api_key=self.api_key)
 
     def _image_to_datauri(self, image_path: Path) -> str:
@@ -53,9 +53,9 @@ class OCR:
         print(" OCR FUNCTION CALLED ")
         print("IMAGE PATH:", image_path)
         print("OUTPUT DIR:", output_dir)
-        print("MISTRAL KEY:", os.environ.get("MISTRAL_API_KEY"))
+        print("MISTRAL KEY:", self.api_key)
 
-        output_dir = output_dir / "ocr"
+        # output_dir = output_dir / "ocr"
         output_dir.mkdir(parents=True, exist_ok=True)
 
         base_name = image_path.stem
@@ -90,7 +90,6 @@ class OCR:
 
                     placeholder = f"![{img.id}]({img.id})"
                     replacement = f"![{fig_name}]({fig_name})"
-                    page_md = page_md.replace(placeholder, replacement)
-
+                    page_md = page_md.replace(f"![{img.id}]({img.id})", f"![{fig_name}]({fig_name})")
                 md_file.write(page_md)
                 md_file.write("\n\n")

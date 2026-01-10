@@ -156,7 +156,8 @@ async def predict_single(
     file_path = temp_dir / file.filename
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-
+        
+    
     try:
         # ---------- INFERENCE ----------
         yolo_out = state.yolo_runner.run_batch([file_path])[0]
@@ -174,14 +175,6 @@ async def predict_single(
             iou_threshold=iou_threshold
         )
 
-        # ---------- SAVE JSON ----------
-        state.saver.save(
-            file_path,
-            best["boxes"],
-            best["labels"],
-            output_dir
-        )
-
         # ---------- VISUALIZATION ----------
         if visualize:
             from PIL import Image
@@ -197,7 +190,8 @@ async def predict_single(
                 pred_labels=best["labels"],
                 save_dir=output_dir
             )
-
+        shutil.copy(file_path, output_dir / file.filename)
+        state.saver.save(file_path, best["boxes"], best["labels"], output_dir)
         # ---------- OCR ----------
         if do_ocr:
             if not mistral_api_key or not mistral_api_key.strip():
@@ -206,17 +200,17 @@ async def predict_single(
                     detail="Mistral API key not provided"
                 )
 
-            os.environ["MISTRAL_API_KEY"] = mistral_api_key.strip()
+            # os.environ["MISTRAL_API_KEY"] = mistral_api_key.strip()
 
             ocr_dir = output_dir / "ocr"
             ocr_dir.mkdir(parents=True, exist_ok=True)
 
-            state.ocr_engine = OCR()
+            state.ocr_engine = OCR(api_key=mistral_api_key.strip())
             ocr_image_path = best.get("preprocessed_path", file_path)
 
             state.ocr_engine.ocr_image_to_markdown(
-                image_path=ocr_image_path,
-                output_dir=ocr_dir
+                image_path=file_path,
+                output_dir=output_dir
             )
 
         # ---------- ZIP ----------
@@ -284,10 +278,10 @@ async def predict_batch(
         import numpy as np
 
         if do_ocr:
-            os.environ["MISTRAL_API_KEY"] = mistral_api_key.strip()
+            # os.environ["MISTRAL_API_KEY"] = mistral_api_key.strip()
+            state.ocr_engine = OCR(api_key=mistral_api_key.strip())
             ocr_dir = output_dir / "ocr"
             ocr_dir.mkdir(parents=True, exist_ok=True)
-            state.ocr_engine = OCR()
 
         for img_path, yolo_out, detr_out in zip(image_paths, yolo_results, detr_results):
             results = [
@@ -302,14 +296,6 @@ async def predict_batch(
                 iou_threshold=iou_threshold
             )
 
-            # ---------- SAVE JSON ----------
-            state.saver.save(
-                img_path,
-                best["boxes"],
-                best["labels"],
-                output_dir
-            )
-
             # ---------- VISUALIZATION ----------
             if visualize:
                 img = np.array(Image.open(img_path).convert("RGB"))
@@ -322,12 +308,16 @@ async def predict_batch(
                     pred_labels=best["labels"],
                     save_dir=output_dir
                 )
+            shutil.copy(img_path, output_dir / img_path.name)
+
+    # 2. Save JSON
+            state.saver.save(img_path, best["boxes"], best["labels"], output_dir)
 
             # ---------- OCR ----------
             if do_ocr:
                 state.ocr_engine.ocr_image_to_markdown(
                     image_path=img_path,
-                    output_dir=ocr_dir
+                    output_dir=output_dir
                 )
 
         # ---------- ZIP ----------
