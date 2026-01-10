@@ -1,7 +1,7 @@
 import torch
 from pathlib import Path
 import cv2
-from doclayout_yolo import YOLOv10
+from doclayout_yolo import  YOLOv10
 from utils.preprocessor import ImagePreprocessor
 
 torch.backends.cuda.matmul.allow_tf32 = True
